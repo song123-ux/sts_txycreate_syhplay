@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>颜色反应测试器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #111827;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部标题区 */
+        header {
+            padding: 1rem 1rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        @media (min-width: 768px) {
+            h1 {
+                font-size: 2.25rem;
+            }
+        }
+
+        .subtitle {
+            color: #d1d5db;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .subtitle {
+                font-size: 1rem;
+            }
+        }
+
+        /* 游戏规则说明卡片 */
+        .rules-card {
+            max-width: 42rem;
+            margin: 0 auto;
+            background-color: #1f2937;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            text-align: left;
+        }
+
+        .rules-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .rules-list {
+            font-size: 0.875rem;
+            color: #d1d5db;
+        }
+
+        .rules-list li {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 0.25rem;
+        }
+
+        .rule-dot-yellow { color: #fbbf24; margin-right: 0.5rem; }
+        .rule-dot-green { color: #4ade80; margin-right: 0.5rem; }
+        .rule-dot-red { color: #f87171; margin-right: 0.5rem; }
+        .rule-dot-blue { color: #60a5fa; margin-right: 0.5rem; }
+
+        /* 中间测试区域 */
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        #test-area {
+            width: 100%;
+            height: 50vh;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition-property: background-color, border-color, color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 200ms;
+            background-color: #111827;
+            border: 4px solid #374151;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 闪烁动画 */
+        @keyframes flash {
+            0% { opacity: 0.8; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .flash-effect {
+            animation: flash 0.5s ease-in-out;
+        }
+
+        #status-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            z-index: 1;
+        }
+
+        @media (min-width: 768px) {
+            #status-text {
+                font-size: 2.25rem;
+            }
+        }
+
+        /* 开始游戏按钮 */
+        #start-btn {
+            background-color: #22c55e;
+            color: #ffffff;
+            padding: 1.25rem 2.5rem;
+            border-radius: 9999px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transition-property: all;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 200ms;
+        }
+
+        #start-btn:hover {
+            background-color: #16a34a;
+            transform: scale(1.05);
+        }
+
+        #start-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* 背景颜色 */
+        .bg-gray { background-color: #444444 !important; }
+        .bg-green { background-color: #22c55e !important; }
+        .bg-red { background-color: #ef4444 !important; }
+
+        /* 缩放效果 */
+        .scale-effect {
+            transform: scale(1.05);
+        }
+
+        /* 底部结果显示区 */
+        footer {
+            padding: 1.5rem 1rem;
+            text-align: center;
+            background-color: #1f2937;
+        }
+
+        .results-container {
+            max-width: 48rem;
+            margin: 0 auto;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .results-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .result-item h3 {
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+
+        .result-item p {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        /* 最高记录特殊样式 */
+        #history-list {
+            font-size: 2.25rem; /* 1.5倍大小 */
+            font-weight: 900; /* 加粗显示 */
+            color: #fbbf24;
+        }
+
+        #result-feedback {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #d1d5db;
+            min-height: 1.5rem;
+        }
+
+        /* 新纪录提示 */
+        .new-record {
+            color: #fbbf24;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        /* 最高记录闪烁动画 */
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .best-time-flash {
+            animation: flash 0.5s ease-in-out 3;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* 再来一次按钮 */
+        #reset-btn {
+            background-color: #374151;
+            color: #ffffff;
+            padding: 0.5rem 1.5rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition-property: background-color;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+
+        #reset-btn:hover {
+            background-color: #4b5563;
+        }
+
+        #reset-btn.hidden {
+            display: none;
+        }
+
+        /* 静音按钮 */
+        #mute-btn {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background-color: #374151;
+            color: #ffffff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease;
+        }
+
+        #mute-btn:hover {
+            background-color: #4b5563;
+            transform: scale(1.1);
+        }
+
+        /* 状态文字颜色 */
+        .text-white { color: #ffffff; }
+        .text-bold { font-weight: 700; }
+    </style>
+</head>
+<body>
+    <!-- 静音按钮 -->
+    <button id="mute-btn" title="静音/取消静音">🔊</button>
+
+    <!-- 顶部标题区 -->
+    <header>
+        <h1>颜色反应测试器</h1>
+        <p class="subtitle">当屏幕变成绿色时，立即点击！测试你的反应速度</p>
+        <!-- 游戏规则说明卡片 -->
+        <div class="rules-card">
+            <h2 class="rules-title">游戏规则</h2>
+            <ul class="rules-list">
+                <li>
+                    <span class="rule-dot-yellow">•</span>
+                    <span>背景为灰色时请耐心等待，不要点击</span>
+                </li>
+                <li>
+                    <span class="rule-dot-green">•</span>
+                    <span>当背景变成绿色时，立刻点击屏幕</span>
+                </li>
+                <li>
+                    <span class="rule-dot-red">•</span>
+                    <span>提前点击会判定为失败</span>
+                </li>
+                <li>
+                    <span class="rule-dot-blue">•</span>
+                    <span>多次测试可查看平均反应时间</span>
+                </li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- 中间测试区域 -->
+    <main>
+        <div id="test-area">
+            <div id="status-text">
+                <button id="start-btn">开始游戏</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部结果显示区 -->
+    <footer>
+        <div class="results-container">
+            <div class="results-grid">
+                <div class="result-item">
+                    <h3>本次反应时间</h3>
+                    <p id="current-time">0 ms</p>
+                </div>
+                <div class="result-item">
+                    <h3>最高记录</h3>
+                    <p id="history-list">暂无记录</p>
+                </div>
+                <div class="result-item">
+                    <h3>平均反应时间</h3>
+                    <p id="average-time">0 ms</p>
+                </div>
+            </div>
+            <div id="result-feedback">准备就绪</div>
+            <button id="reset-btn" class="hidden">再来一次</button>
+        </div>
+    </footer>
+
+    <script>
+        // 获取DOM元素
+        const testArea = document.getElementById('test-area');
+        const statusText = document.getElementById('status-text');
+        const startBtn = document.getElementById('start-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const currentTimeEl = document.getElementById('current-time');
+        const historyListEl = document.getElementById('history-list');
+        const averageTimeEl = document.getElementById('average-time');
+        const resultFeedbackEl = document.getElementById('result-feedback');
+        const muteBtn = document.getElementById('mute-btn');
+
+        // 游戏状态变量
+        let gameState = 'idle';
+        let startTime = 0;
+        let endTime = 0;
+        let reactionTime = 0;
+        let history = [];
+        let averageTime = 0;
+        let bestTime = Infinity;
+        let isMuted = false;
+
+        // Web Audio API 音效
+        let audioContext;
+        
+        // 初始化音频上下文
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // 播放音效
+        function playSound(frequency, duration, type = 'sine') {
+            if (isMuted) return;
+            
+            initAudioContext();
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            
+            // 音量淡出
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // 准备变绿提示音
+        function playReadySound() {
+            playSound(800, 0.1);
+        }
+
+        // 成功点击音效
+        function playSuccessSound() {
+            playSound(1200, 0.2);
+        }
+
+        // 打破记录庆祝音效
+        function playCelebrationSound() {
+            const notes = [800, 1000, 1200, 1400];
+            notes.forEach((note, index) => {
+                setTimeout(() => playSound(note, 0.15), index * 100);
+            });
+        }
+
+        // 提前点击失败音效
+        function playFailSound() {
+            playSound(200, 0.3, 'sawtooth');
+        }
+
+        // 初始化事件监听器
+        function initEventListeners() {
+            // 为开始按钮添加事件监听
+            const startBtn = document.getElementById('start-btn');
+            if (startBtn) {
+                startBtn.addEventListener('click', function(e) {
+                    e.stopPropagation(); // 阻止事件冒泡
+                    startGame();
+                });
+            }
+            
+            // 为测试区域添加事件监听
+            testArea.addEventListener('click', handleClick);
+            
+            // 为重置按钮添加事件监听
+            resetBtn.addEventListener('click', resetTest);
+            
+            // 为静音按钮添加事件监听
+            muteBtn.addEventListener('click', toggleMute);
+        }
+
+        // 切换静音状态
+        function toggleMute() {
+            isMuted = !isMuted;
+            muteBtn.textContent = isMuted ? '🔇' : '🔊';
+            muteBtn.title = isMuted ? '取消静音' : '静音';
+        }
+
+        // 开始游戏
+        function startGame() {
+            if (gameState !== 'idle') return;
+
+            gameState = 'waiting';
+            testArea.classList.remove('bg-green', 'bg-red');
+            testArea.classList.add('bg-gray');
+            testArea.style.borderColor = 'transparent';
+            statusText.innerHTML = '<span class="text-white">准备开始，请等待变绿...</span>';
+            resultFeedbackEl.textContent = '等待中...';
+
+            // 随机等待时间（1-5秒）
+            const waitTime = Math.floor(Math.random() * 4000) + 1000;
+
+            // 提前100ms播放准备提示音
+            setTimeout(playReadySound, waitTime - 100);
+
+            setTimeout(function() {
+                if (gameState !== 'waiting') return;
+
+                gameState = 'green';
+                testArea.classList.remove('bg-gray');
+                testArea.classList.add('bg-green');
+                statusText.innerHTML = '<span class="text-white text-bold">点！</span>';
+                testArea.classList.add('scale-effect');
+                resultFeedbackEl.textContent = '快！';
+                startTime = Date.now();
+            }, waitTime);
+        }
+
+        // 处理点击事件
+        function handleClick(e) {
+            // 确保只处理测试区域的点击，不包括规则说明和底部统计栏
+            if (!testArea.contains(e.target)) {
+                return;
+            }
+
+            // 确保游戏状态不是idle时才处理点击
+            if (gameState === 'idle') {
+                return;
+            }
+
+            switch (gameState) {
+                case 'waiting':
+                    gameState = 'red';
+                    testArea.classList.remove('bg-gray');
+                    testArea.classList.add('bg-red');
+                    statusText.innerHTML = '<span class="text-white">提前点击！<br>😅 手比脑子快了一步！下次别急~</span>';
+                    resultFeedbackEl.textContent = '';
+                    playFailSound();
+                    showResetButton();
+                    break;
+                case 'green':
+                    endTime = Date.now();
+                    reactionTime = endTime - startTime;
+                    gameState = 'finished';
+                    testArea.classList.remove('bg-green', 'scale-effect');
+                    testArea.classList.add('bg-gray');
+                    testArea.classList.add('flash-effect');
+                    playSuccessSound();
+                    updateResults();
+                    showResetButton();
+                    
+                    // 移除闪烁效果
+                    setTimeout(() => {
+                        testArea.classList.remove('flash-effect');
+                    }, 500);
+                    break;
+                case 'finished':
+                    break;
+            }
+        }
+
+        // 更新结果
+        function updateResults() {
+            currentTimeEl.textContent = reactionTime + ' ms';
+
+            history.push(reactionTime);
+
+            // 更新最高记录
+            if (reactionTime < bestTime) {
+                bestTime = reactionTime;
+                historyListEl.textContent = bestTime + ' ms';
+                // 显示新纪录提示
+                statusText.innerHTML = '<span class="text-white">结果<br><span class="new-record">🎉 新纪录！</span></span>';
+                resultFeedbackEl.textContent = '';
+                
+                // 为最高记录添加闪烁动画
+                historyListEl.classList.add('best-time-flash');
+                setTimeout(() => {
+                    historyListEl.classList.remove('best-time-flash');
+                }, 1500);
+                
+                playCelebrationSound();
+            } else {
+                // 显示评价文案
+                let feedbackText = '';
+                if (reactionTime < 200) {
+                    feedbackText = '⚡ 快如闪电！你是人类反应天花板！';
+                } else if (reactionTime < 250) {
+                    feedbackText = '🏃 反应超快，堪比职业选手！';
+                } else if (reactionTime < 300) {
+                    feedbackText = '👍 很不错，比大部分人都快！';
+                } else if (reactionTime < 400) {
+                    feedbackText = '😊 正常水平，还可以再练练~';
+                } else {
+                    feedbackText = '🐢 慢了一点，别紧张！';
+                }
+                statusText.innerHTML = '<span class="text-white">结果<br>' + feedbackText + '</span>';
+                resultFeedbackEl.textContent = '';
+            }
+
+            // 计算平均反应时间
+            var total = 0;
+            for (var i = 0; i < history.length; i++) {
+                total += history[i];
+            }
+            averageTime = Math.round(total / history.length);
+            averageTimeEl.textContent = averageTime + ' ms';
+        }
+
+        // 显示重置按钮
+        function showResetButton() {
+            resetBtn.classList.remove('hidden');
+        }
+
+        // 重置测试
+        function resetTest() {
+            // 重置所有状态变量
+            gameState = 'idle';
+            startTime = 0;
+            endTime = 0;
+            reactionTime = 0;
+            
+            // 重置界面状态
+            testArea.classList.remove('bg-red', 'bg-green', 'bg-gray', 'flash-effect');
+            testArea.style.backgroundColor = '#111827';
+            testArea.style.borderColor = '#374151';
+            testArea.classList.remove('scale-effect');
+            
+            // 重置按钮和文字
+            statusText.innerHTML = '<button id="start-btn">开始游戏</button>';
+            resetBtn.classList.add('hidden');
+            resultFeedbackEl.textContent = '准备就绪';
+            currentTimeEl.textContent = '0 ms';
+            // 保留历史记录和最高记录
+            
+            // 重新绑定开始按钮事件
+            const newStartBtn = document.getElementById('start-btn');
+            if (newStartBtn) {
+                newStartBtn.addEventListener('click', function(e) {
+                    e.stopPropagation(); // 阻止事件冒泡
+                    startGame();
+                });
+            }
+        }
+
+        // 初始化
+        initEventListeners();
+    </script>
+</body>
+</html>
